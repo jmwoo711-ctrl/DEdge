@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0d10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="계산기" />
+  <title>계산기</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/calc-icon.svg" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/calculator.css" />
+</head>
+<body>
+  <!-- Disguise View: Calculator -->
+  <section id="calculator-view" class="calc-view" aria-label="계산기">
+    <div class="calc-display" aria-live="polite">
+      <div id="calc-expr" class="calc-expr"></div>
+      <div id="calc-value" class="calc-value">0</div>
+    </div>
+
+    <div id="calc-grid" class="calc-grid">
+      <button type="button" class="calc-key fn" data-action="clear">C</button>
+      <button type="button" class="calc-key fn" data-action="sign">±</button>
+      <button type="button" class="calc-key fn" data-action="percent">%</button>
+      <button type="button" class="calc-key op" data-op="/">÷</button>
+
+      <button type="button" class="calc-key" data-digit="7">7</button>
+      <button type="button" class="calc-key" data-digit="8">8</button>
+      <button type="button" class="calc-key" data-digit="9">9</button>
+      <button type="button" class="calc-key op" data-op="*">×</button>
+
+      <button type="button" class="calc-key" data-digit="4">4</button>
+      <button type="button" class="calc-key" data-digit="5">5</button>
+      <button type="button" class="calc-key" data-digit="6">6</button>
+      <button type="button" class="calc-key op" data-op="-">−</button>
+
+      <button type="button" class="calc-key" data-digit="1">1</button>
+      <button type="button" class="calc-key" data-digit="2">2</button>
+      <button type="button" class="calc-key" data-digit="3">3</button>
+      <button type="button" class="calc-key op" data-op="+">+</button>
+
+      <button type="button" class="calc-key zero" data-digit="0">0</button>
+      <button type="button" class="calc-key" data-action="decimal">.</button>
+      <button type="button" class="calc-key op" data-action="equals">=</button>
+    </div>
+  </section>
+
+  <!-- Main Dashboard View (Unlocked) -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="app-header">
+      <div class="brand-block">
+        <h1 class="brand-title">THE PROTOCOL</h1>
+        <span class="mood-pill" title="현재 신호등 상태">
+          <span id="header-mood-dot" class="mood-dot" data-mood="green"></span>
+          <span id="header-mood-label">GREEN</span>
+        </span>
+      </div>
+      <div class="row" style="gap: 6px;">
+        <button type="button" id="header-role-pill" class="role-pill" title="Dom/Sub 연결 설정">SOLO</button>
+        <button type="button" id="panic-lock-btn" class="panic-btn" aria-label="긴급 잠금">
+          🔒 잠금
+        </button>
+      </div>
+    </header>
+    <div id="room-connect-panel" class="room-panel hidden"></div>
+
+    <main class="app-main">
+      <section id="panel-quests" class="panel active">
+        <div id="quests-root"></div>
+        <div class="card">
+          <h3 class="card-title">보안 패스코드 설정</h3>
+          <p class="card-desc" style="margin-bottom: 10px;">
+            계산기에서 패스코드 입력 후 <code>=</code>를 누르면 잠금이 해제됩니다. (기본값: <code>1107</code>)
+          </p>
+          <div class="row">
+            <input id="passcode-input" class="input" type="password" inputmode="numeric" maxlength="8" placeholder="숫자 3~8자리" />
+            <button type="button" id="save-passcode-btn" class="btn btn-primary">변경</button>
+          </div>
+          <p id="passcode-msg" class="muted" style="margin: 8px 0 0;"></p>
+        </div>
+      </section>
+
+      <section id="panel-protocol" class="panel">
+        <div id="protocol-root"></div>
+      </section>
+
+      <section id="panel-checkin" class="panel">
+        <div id="checkin-root"></div>
+      </section>
+
+      <section id="panel-sentence" class="panel">
+        <div id="sentence-root"></div>
+      </section>
+    </main>
+
+    <nav class="tab-nav" aria-label="주요 메뉴">
+      <button type="button" class="tab-btn active" data-tab="quests">
+        <span class="tab-icon">✦</span>
+        <span>퀘스트</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="protocol">
+        <span class="tab-icon">◈</span>
+        <span>규약</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="checkin">
+        <span class="tab-icon">◷</span>
+        <span>보고</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="sentence">
+        <span class="tab-icon">✎</span>
+        <span>반성문</span>
+      </button>
+    </nav>
+  </div>
+
+  <script type="module" src="js/disguise.js"></script>
+  <script type="module" src="js/quests.js"></script>
+  <script type="module" src="js/protocol.js"></script>
+  <script type="module" src="js/checkin.js"></script>
+  <script type="module" src="js/sentence.js"></script>
+</body>
+</html>

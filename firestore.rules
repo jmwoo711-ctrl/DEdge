@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: rooms
+    // Document ID: {roomCode} (6-character uppercase alphanumeric string)
+    // Fields:
+    //   - code: string (required, immutable, length 6, ^[A-Z0-9]{6}$, must equal roomCode)
+    //   - domUid: string (required, length 1..128, Firebase Anonymous Auth UID of Dom)
+    //   - subUid: string | null (required, null on create, length 1..128 when paired)
+    //   - domPinHash: string (required, immutable, 64-char SHA-256 hex digest)
+    //   - state: map (required, <= 50 top-level keys, must not contain 'passcode')
+    //   - updatedAt: string (required, length 1..64, ISO-8601 timestamp string)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() > 0 && uid.size() <= 128;
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidSha256Hex(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[0-9a-fA-F]{64}$');
+    }
+
+    function stateFieldUnchanged(field) {
+      return (!(field in resource.data.state) && !(field in request.resource.data.state)) ||
+        (field in resource.data.state &&
+         field in request.resource.data.state &&
+         request.resource.data.state[field] == resource.data.state[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Applied on BOTH create and update)
+    // ===============================================================
+
+    function isValidRoom(data, roomCode) {
+      let allowedKeys = ['code', 'domUid', 'subUid', 'domPinHash', 'state', 'updatedAt'];
+      return hasOnlyAllowedFields(allowedKeys) &&
+             hasRequiredFields(allowedKeys) &&
+             isValidRoomCode(roomCode) &&
+             isValidRoomCode(data.code) &&
+             data.code == roomCode &&
+             isValidUid(data.domUid) &&
+             (data.subUid == null || isValidUid(data.subUid)) &&
+             isValidSha256Hex(data.domPinHash) &&
+             data.state is map &&
+             data.state.size() <= 50 &&
+             !('passcode' in data.state) &&
+             data.updatedAt is string &&
+             data.updatedAt.size() > 0 &&
+             data.updatedAt.size() <= 64;
+    }
+
+    // ===============================================================
+    // Role Transition & Update Guards
+    // ===============================================================
+
+    function isSubJoining() {
+      return resource.data.subUid == null &&
+             request.resource.data.subUid == request.auth.uid &&
+             request.resource.data.domUid == resource.data.domUid &&
+             request.resource.data.state == resource.data.state;
+    }
+
+    function isDomReclaiming() {
+      return request.resource.data.domUid == request.auth.uid &&
+             request.resource.data.subUid == resource.data.subUid &&
+             request.resource.data.state == resource.data.state;
+    }
+
+    function isMoodRedPenaltySafe() {
+      return (!('moodStatus' in resource.data.state) || resource.data.state.moodStatus != 'red') ||
+             (!('activePenalty' in request.resource.data.state) ||
+              request.resource.data.state.activePenalty == null ||
+              ('activePenalty' in resource.data.state &&
+               request.resource.data.state.activePenalty == resource.data.state.activePenalty));
+    }
+
+    function isDomUpdatingState() {
+      return resource.data.domUid == request.auth.uid &&
+             request.resource.data.domUid == resource.data.domUid &&
+             request.resource.data.subUid == resource.data.subUid &&
+             request.resource.data.state is map &&
+             isMoodRedPenaltySafe();
+    }
+
+    function isSubUpdatingState() {
+      return resource.data.subUid == request.auth.uid &&
+             request.resource.data.domUid == resource.data.domUid &&
+             request.resource.data.subUid == resource.data.subUid &&
+             request.resource.data.state is map &&
+             stateFieldUnchanged('rules') &&
+             stateFieldUnchanged('ruleLogs') &&
+             stateFieldUnchanged('rewards') &&
+             stateFieldUnchanged('gachaPool') &&
+             stateFieldUnchanged('penalties') &&
+             stateFieldUnchanged('reflectionTask');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /rooms/{roomCode} {
+      // Prevent room code enumeration via collection queries
+      allow list: if false;
+
+      // Allow any authenticated user with the exact room code to fetch the room
+      allow get: if isAuthenticated();
+
+      // Allow authenticated Dom to create a new room with themselves as domUid and unpaired subUid
+      allow create: if isAuthenticated() &&
+                       isValidRoom(request.resource.data, roomCode) &&
+                       request.resource.data.domUid == request.auth.uid &&
+                       request.resource.data.subUid == null;
+
+      // Allow valid state/role updates while keeping code and domPinHash immutable
+      allow update: if isAuthenticated() &&
+                       isValidRoom(request.resource.data, roomCode) &&
+                       areImmutableFieldsUnchanged(['code', 'domPinHash']) &&
+                       (isSubJoining() ||
+                        isDomReclaiming() ||
+                        isDomUpdatingState() ||
+                        isSubUpdatingState());
+
+      // Only the current Dom can delete the room
+      allow delete: if isAuthenticated() &&
+                       resource.data.domUid == request.auth.uid;
+    }
+
+    // Default deny all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
