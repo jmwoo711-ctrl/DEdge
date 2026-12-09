@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-pwa-v5';
+const CACHE_NAME = 'calc-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -41,6 +41,14 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request))
+    fetch(request)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(request))
   );
 });
