@@ -1,5 +1,5 @@
 export const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyD4mvO2je091XyYoLoHK-OOMZ4RdK4QgoM',
+  apiKey: 'AIzaSyD4mvO2jeO91XyYoLoHK-OOMZ4RdK4QgoM',
   authDomain: 'dedge-5bbaa.firebaseapp.com',
   projectId: 'dedge-5bbaa',
   storageBucket: 'dedge-5bbaa.firebasestorage.app',
